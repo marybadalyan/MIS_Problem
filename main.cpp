@@ -8,18 +8,16 @@
 #include <queue>
 #include <climits> // For INT_MAX
 #include <iomanip> // For std::setw
-
-// --- Type Aliases ---
+ 
 using VertexSet = std::vector<int>;
 // Standardized Graph representation: Adjacency List where each inner container is a set for O(log k) edge checks.
 using AdjacencyList = std::vector<std::set<int>>; 
 
-// Forward declarations
+
 std::vector<std::vector<int>> BronKerbosch(const AdjacencyList& G);
 VertexSet MaxIndependentSet(const AdjacencyList& G, const std::set<int>& V_rem);
 
 
-// --- 1. Helper for Complement Graph Edge Check (Used by Bron-Kerbosch) ---
 /**
  * @brief Checks if an edge exists in the original graph G.
  */
@@ -28,8 +26,6 @@ bool has_edge(const AdjacencyList& G, int u, int v) {
     return G[u].count(v);
 }
 
-
-// --- 2. Branch & Bound Helper: Max Degree Pivot (General Exact MIS) ---
 /**
  * @brief Finds the pivot vertex with the maximum degree within the current candidate set V_rem.
  * @param G: The original static graph.
@@ -59,7 +55,6 @@ int chooseMaxDegreePivot_BnB(const AdjacencyList& G, const std::set<int>& V_rem)
 }
 
 
-// --- 3. Exact MIS: Branch and Bound (Recursive) ---
 /**
  * @brief Finds the Maximum Independent Set in the subgraph induced by V_rem 
  * using a recursive branch-and-bound approach.
@@ -69,18 +64,16 @@ VertexSet MaxIndependentSet(const AdjacencyList& G, const std::set<int>& V_rem) 
     if (V_rem.empty()) {
         return {};
     }
-
-    // 2: Choose a vertex v (Max Degree Heuristic)
+    
+    // Choose a vertex v (Max Degree Heuristic)
     int v = chooseMaxDegreePivot_BnB(G, V_rem);
     if (v == -1) return {}; 
 
-    // --- Branch 1: v is NOT in the MaxIS (G - {v}) ---
     std::set<int> V1 = V_rem;
     V1.erase(v);
     VertexSet S1 = MaxIndependentSet(G, V1);
 
-    // --- Branch 2: v IS in the MaxIS (G - N[v]) ---
-    
+
     // Find all vertices in V_rem connected to v (N[v] = {v} U Neighbors(v))
     std::set<int> N_v_set;
     N_v_set.insert(v); // Include v itself
@@ -103,12 +96,10 @@ VertexSet MaxIndependentSet(const AdjacencyList& G, const std::set<int>& V_rem) 
     VertexSet S2 = S2_recursive;
     S2.push_back(v); // Add v to the resulting set
     
-    // 5-6: Return the largest set
     return (S1.size() >= S2.size()) ? S1 : S2;
 }
 
 
-// --- 4. Approximate MIS: Greedy Algorithm ---
 /**
  * @brief Finds a Maximal Independent Set using the Greedy Minimum Degree heuristic.
  */
@@ -141,10 +132,10 @@ std::vector<int> GreedyMIS(const AdjacencyList& G) {
         
         if (v == -1) break; 
 
-        // 5: Add v to the independent set
+        //  Add v to the independent set
         I.push_back(v);
 
-        // 6: Remove v and its neighbors from V_rem
+        // Remove v and its neighbors from V_rem
         V_rem.erase(v);
         for (int neighbor : G[v]) {
             V_rem.erase(neighbor); 
@@ -153,9 +144,6 @@ std::vector<int> GreedyMIS(const AdjacencyList& G) {
 
     return I;
 }
-
-
-// --- 5. Bron-Kerbosch Helper: Max Degree Pivot (Max Clique) ---
 /**
  * @brief Chooses the pivot vertex (u) from V_rem (P U X) with the maximum 
  * degree within the induced subgraph defined by V_rem.
@@ -180,8 +168,6 @@ int chooseMaxDegreePivot_BK(const AdjacencyList& G, const std::set<int>& V_rem) 
     return pivot_v; 
 }
 
-
-// --- 6. BronKerbosch Recursive Function (Max Clique Solver) ---
 /**
  * @brief Recursive implementation of Bron-Kerbosch with pivoting.
  */
@@ -234,13 +220,12 @@ void BronKerbosch_Recursive(
 
         BronKerbosch_Recursive(R_new, P_intersect_N_v, X_intersect_N_v, G, cliques);
 
-        // Backtracking: move v from P to X
+        // move v from P to X
         P.erase(v);
         X.insert(v);
     }
 }
 
-// --- 7. BronKerbosch Main Function ---
 /**
  * @brief Finds all maximal cliques in a graph G.
  */
@@ -259,8 +244,6 @@ std::vector<std::vector<int>> BronKerbosch(const AdjacencyList& G) {
     return cliques;
 }
 
-
-// --- 8. Exact MIS: Max Clique on Complement Graph ---
 /**
  * @brief Computes a Maximum Independent Set of a graph G by finding the Maximum Clique 
  * in the complement graph (NP-hard for general graphs).
@@ -268,7 +251,6 @@ std::vector<std::vector<int>> BronKerbosch(const AdjacencyList& G) {
 VertexSet MaxIndependentSet_Clique(const AdjacencyList& G) {
     int num_vertices = G.size();
 
-    // 1: Construct the complement graph complement(G)
     AdjacencyList complement_G(num_vertices);
     for (int u = 0; u < num_vertices; ++u) {
         for (int v = u + 1; v < num_vertices; ++v) {
@@ -279,11 +261,9 @@ VertexSet MaxIndependentSet_Clique(const AdjacencyList& G) {
             }
         }
     }
-    
-    // 2: Call the Bron-Kerbosch algorithm on complement(G)
+
     std::vector<std::vector<int>> maximal_cliques = BronKerbosch(complement_G);
 
-    // 3-6: Find the maximal clique with the largest size
     VertexSet S_max;
     for (const auto& c : maximal_cliques) {
         if (c.size() > S_max.size()) {
@@ -294,8 +274,6 @@ VertexSet MaxIndependentSet_Clique(const AdjacencyList& G) {
     return S_max;
 }
 
-
-// --- 9. Bipartite Helper: 2-Coloring ---
 /**
  * @brief Checks if the graph is bipartite using 2-coloring (BFS).
  */
@@ -346,8 +324,6 @@ bool dfs_match(int u, const AdjacencyList& G, std::vector<int>& match, std::vect
     return false;
 }
 
-
-// --- 11. Exact MIS: Kőnig's Theorem (Bipartite Case) ---
 /**
  * @brief Computes the Maximum Independent Set for a Bipartite Graph using Kőnig's Theorem.
  */
@@ -434,7 +410,6 @@ VertexSet MaxIndependentSet_Koning(const AdjacencyList& G, const std::vector<int
     return MIS;
 }
 
-// --- Helper for Pretty Printing ---
 void print_vertex_set(const VertexSet& s) {
     std::cout << "{";
     for (size_t i = 0; i < s.size(); ++i) {
@@ -443,8 +418,6 @@ void print_vertex_set(const VertexSet& s) {
     std::cout << "}";
 }
 
-
-// --- 12. Combined Example Run Function ---
 void runAllTests() {
     const int R = 4; // Rows
     const int C = 5; // Columns
@@ -482,7 +455,6 @@ void runAllTests() {
         }
     }
     
-    // --- CALCULATE EXPECTED SIZE ---
     // A Grid Graph RxC is Bipartite. Max Independent Set size = ceil(N / 2) = ceil(20 / 2) = 10.
     int expected_size = (N + 1) / 2; 
 
@@ -510,9 +482,7 @@ void runAllTests() {
     bool bipartite = isBipartite(G, color);
 
     
-    // ====================================================================
-    // 1. Exact MIS: Branch and Bound 
-    // ====================================================================
+    // 1. Exact MIS: Branch and Bound    
     auto start_bnb = std::chrono::high_resolution_clock::now(); 
     VertexSet result_bnb = MaxIndependentSet(G, V_initial);
     auto stop_bnb = std::chrono::high_resolution_clock::now();
@@ -520,19 +490,14 @@ void runAllTests() {
     results.push_back({"BnB (General)", duration_bnb, result_bnb, true});
 
 
-    // ====================================================================
     // 2. Approximate MIS: Greedy Algorithm
-    // ====================================================================
     auto start_greedy = std::chrono::high_resolution_clock::now(); 
     VertexSet result_greedy = GreedyMIS(G); // Returns vector<int>
     auto stop_greedy = std::chrono::high_resolution_clock::now();
     auto duration_greedy = std::chrono::duration_cast<std::chrono::microseconds>(stop_greedy - start_greedy).count();
     results.push_back({"Greedy (Approx)", duration_greedy, result_greedy, false});
 
-
-    // ====================================================================
     // 3. Exact MIS: Kőnig's Theorem (If Bipartite)
-    // ====================================================================
     if (bipartite) {
         auto start_konig = std::chrono::high_resolution_clock::now(); 
         VertexSet result_konig = MaxIndependentSet_Koning(G, color);
@@ -542,9 +507,7 @@ void runAllTests() {
     }
 
 
-    // ====================================================================
     // 4. Exact MIS: Bron-Kerbosch on Complement Graph
-    // ====================================================================
     auto start_general = std::chrono::high_resolution_clock::now(); 
     VertexSet result_general = MaxIndependentSet_Clique(G);
     auto stop_general = std::chrono::high_resolution_clock::now();
@@ -552,9 +515,7 @@ void runAllTests() {
     results.push_back({"BK (Max Clique)", duration_general, result_general, true});
 
 
-    // ====================================================================
     // --- PRINT RESULTS TABLE ---
-    // ====================================================================
     std::cout << std::left << std::setw(20) << "Algorithm" 
               << std::setw(15) << "Type" 
               << std::setw(10) << "Size" 
@@ -573,7 +534,6 @@ void runAllTests() {
     std::cout << std::string(80, '-') << std::endl;
 }
 
-// Main function to run the example
 int main() {
     runAllTests();
     return 0;
